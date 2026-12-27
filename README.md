@@ -42,6 +42,8 @@ docker compose down -v                                 # DB와 Kafka를 모두 �
 
 ## 단계
 
+단계별로 할 일과 확인할 질문은 [LEARNING.md](./LEARNING.md)에 있다.
+
 1. ~~API 호출 + Outbox로 전체 흐름을 만든다.~~
 2. `PAYMENT_COMPLETED`만 Kafka로 바꾸고 유실을 비교한다.
 3. `MEMBER_PHONE_CHANGED`를 바꾼다. 받는 곳이 둘이라 컨슈머 그룹을 나눈다. 이어서 나머지 이벤트도 바꾼다.
@@ -51,7 +53,7 @@ docker compose down -v                                 # DB와 Kafka를 모두 �
 
 ## 결과
 
-회원 100명 기준. 서비스는 8초 동안 껐다가 다시 켰다.
+회원 100명 기준. 서비스는 10초 동안 껐다가 다시 켰다.
 
 | 시험 | 항목 | API 호출 | Kafka |
 |---|---|---|---|
