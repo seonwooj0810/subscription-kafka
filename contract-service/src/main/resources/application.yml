@@ -12,6 +12,14 @@ spring:
     open-in-view: false
   kafka:
     bootstrap-servers: localhost:9092
+    consumer:
+      group-id: contract-service
+      # 처음 붙는 그룹도 이미 쌓인 메시지부터 읽는다
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        # 토픽은 결제 서비스가 만든다. 먼저 떠서 파티션 1개짜리로 자동 생성하지 않게 한다
+        allow.auto.create.topics: false
   http:
     clients:
       connect-timeout: 1s

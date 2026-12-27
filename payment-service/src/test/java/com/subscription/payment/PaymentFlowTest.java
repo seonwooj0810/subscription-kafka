@@ -2,10 +2,17 @@ package com.subscription.payment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.verify;
 
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +20,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.subscription.payment.application.OutboxPoller;
@@ -33,6 +41,10 @@ class PaymentFlowTest {
 	@ServiceConnection
 	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
 
+	@Container
+	@ServiceConnection
+	static KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.2");
+
 	@MockitoBean
 	ContractClient contractClient;
 	@Autowired
@@ -46,13 +58,21 @@ class PaymentFlowTest {
 	private final UUID memberId = UUID.randomUUID();
 
 	@Test
-	void 결제를_완료하면_계약을_시작하라고_알린다() {
+	void 결제를_완료하면_계약_ID를_키로_Kafka에_보낸다() {
 		createPayment();
 
 		paymentService.completePayment(contractId);
 		outboxPoller.sendPending();
 
-		verify(contractClient).activateContract(contractId);
+		Map<String, String> messages = new HashMap<>();
+		try (KafkaConsumer<String, String> consumer = createConsumer()) {
+			consumer.subscribe(List.of("payment-completed"));
+			await().atMost(Duration.ofSeconds(20)).until(() -> {
+				consumer.poll(Duration.ofMillis(200)).forEach(record -> messages.put(record.key(), record.value()));
+				return messages.containsKey(contractId.toString());
+			});
+		}
+		assertThat(messages.get(contractId.toString())).isEqualTo("{\"contractId\":\"%s\"}".formatted(contractId));
 	}
 
 	@Test
@@ -99,6 +119,14 @@ class PaymentFlowTest {
 		paymentService.changePhoneNumber(memberId, new ChangePhoneNumberRequest("010-2222-2222"));
 
 		assertThat(findPayment(contractId).getPayerPhoneNumber()).isEqualTo("010-2222-2222");
+	}
+
+	private KafkaConsumer<String, String> createConsumer() {
+		return new KafkaConsumer<>(
+			Map.of("bootstrap.servers", kafka.getBootstrapServers(), "group.id", "test", "auto.offset.reset", "earliest"),
+			new StringDeserializer(),
+			new StringDeserializer()
+		);
 	}
 
 	private UUID createPayment() {

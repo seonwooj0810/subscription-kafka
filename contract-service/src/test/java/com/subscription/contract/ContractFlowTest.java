@@ -2,18 +2,22 @@ package com.subscription.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.subscription.contract.application.ContractFacade;
@@ -36,6 +40,10 @@ class ContractFlowTest {
 	@ServiceConnection
 	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
 
+	@Container
+	@ServiceConnection
+	static KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.2");
+
 	@MockitoBean
 	AuthClient authClient;
 	@MockitoBean
@@ -46,6 +54,8 @@ class ContractFlowTest {
 	ContractService contractService;
 	@Autowired
 	OutboxPoller outboxPoller;
+	@Autowired
+	KafkaTemplate<String, String> kafkaTemplate;
 
 	private final UUID memberId = UUID.randomUUID();
 
@@ -58,6 +68,16 @@ class ContractFlowTest {
 		verify(paymentClient).createPayment(
 			new CreatePaymentRequest(contractId, memberId, "010-1111-1111", 10_000L)
 		);
+	}
+
+	@Test
+	void 결제_완료_메시지를_받으면_계약을_시작한다() {
+		UUID contractId = createContract();
+
+		kafkaTemplate.send("payment-completed", contractId.toString(), "{\"contractId\":\"%s\"}".formatted(contractId));
+
+		await().atMost(Duration.ofSeconds(20))
+			.untilAsserted(() -> assertThat(status(contractId)).isEqualTo(ContractStatus.ACTIVE));
 	}
 
 	@Test

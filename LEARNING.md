@@ -28,11 +28,11 @@ python3 scripts/experiment.py --down payment
 
 보내는 곳과 받는 곳이 하나씩이라 가장 단순하다.
 
-- [ ] 토픽을 만든다(`NewTopic` 빈, `TopicBuilder`).
-- [ ] `payment-service`의 `EventSender`가 API 대신 `KafkaTemplate`으로 보낸다. 메시지 키는 `contractId`다.
-- [ ] **전송 성공을 확인한 뒤에만** Outbox가 `PROCESSED`가 되게 한다. `send()`는 결과를 기다리지 않고 돌아온다.
-- [ ] `contract-service`에 `@KafkaListener`를 만들어 `activateContract()`를 부른다.
-- [ ] `--down contract`로 계약 시작 유실이 0건이 되는지 본다.
+- [x] 토픽을 만든다(`NewTopic` 빈, `TopicBuilder`).
+- [x] `payment-service`의 `EventSender`가 API 대신 `KafkaTemplate`으로 보낸다. 메시지 키는 `contractId`다.
+- [x] **전송 성공을 확인한 뒤에만** Outbox가 `PROCESSED`가 되게 한다. `send()`는 결과를 기다리지 않고 돌아온다.
+- [x] `contract-service`에 `@KafkaListener`를 만들어 `activateContract()`를 부른다.
+- [x] `--down contract`로 계약 시작 유실이 0건이 되는지 본다.
 
 설명할 수 있어야 하는 것
 - Kafka를 써도 Outbox가 필요한 이유
