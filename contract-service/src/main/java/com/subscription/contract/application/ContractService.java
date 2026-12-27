@@ -14,6 +14,7 @@ import com.subscription.contract.domain.PhoneNumberHistory;
 import com.subscription.contract.infrastructure.ContractRepository;
 import com.subscription.contract.infrastructure.OutboxEventRepository;
 import com.subscription.contract.infrastructure.PhoneNumberHistoryRepository;
+import com.subscription.contract.infrastructure.ProcessedEventRepository;
 import com.subscription.contract.presentation.dto.in.CreateContractRequest;
 import com.subscription.contract.presentation.dto.in.MemberPhoneChangedMessage;
 import com.subscription.contract.presentation.dto.out.ContractDetailResponse;
@@ -28,6 +29,7 @@ public class ContractService {
 	private final ContractRepository contractRepository;
 	private final PhoneNumberHistoryRepository phoneNumberHistoryRepository;
 	private final OutboxEventRepository outboxEventRepository;
+	private final ProcessedEventRepository processedEventRepository;
 
 	@Transactional(readOnly = true)
 	public ContractDetailResponse getContract(UUID contractId) {
@@ -52,8 +54,11 @@ public class ContractService {
 		findForUpdate(contractId).cancel();
 	}
 
-	/** 개선 전 상태라 중복을 거르지 않는다. 같은 알림이 두 번 오면 이력도 두 번 남는다. */
+	/** 이벤트 ID와 이력을 한 트랜잭션에 저장한다. 처리 중에 죽으면 둘 다 취소되고, 다시 오면 처음부터 처리한다. */
 	public void changePhoneNumber(MemberPhoneChangedMessage message) {
+		if (processedEventRepository.insertIfAbsent(message.eventId()) == 0) {
+			return;
+		}
 		contractRepository.findForUpdateByMemberId(message.memberId()).forEach(contract -> {
 			contract.changePhoneNumber(message.phoneNumber());
 			phoneNumberHistoryRepository.save(PhoneNumberHistory.from(contract));

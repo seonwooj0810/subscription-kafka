@@ -4,9 +4,9 @@ import java.util.UUID;
 
 import com.subscription.auth.domain.OutboxEvent;
 
-public record MemberPhoneChangedMessage(UUID memberId, String phoneNumber) {
+public record MemberPhoneChangedMessage(UUID eventId, UUID memberId, String phoneNumber) {
 
 	public static MemberPhoneChangedMessage from(OutboxEvent event) {
-		return new MemberPhoneChangedMessage(event.getMemberId(), event.getPhoneNumber());
+		return new MemberPhoneChangedMessage(event.getId(), event.getMemberId(), event.getPhoneNumber());
 	}
 }

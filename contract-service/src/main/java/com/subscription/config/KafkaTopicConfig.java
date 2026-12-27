@@ -4,6 +4,7 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
+import org.springframework.kafka.core.KafkaAdmin;
 
 /** 계약 서비스가 보내는 토픽. 앱이 뜰 때 Spring Boot의 KafkaAdmin이 없는 토픽만 만든다. */
 @Configuration
@@ -11,9 +12,15 @@ public class KafkaTopicConfig {
 
 	public static final String CONTRACT_CREATED = "contract-created";
 
+	/** 받는 쪽이 끝내 처리하지 못한 메시지를 모으는 토픽. Spring Kafka의 기본 이름을 따른다. */
+	private static final String DLT_SUFFIX = "-dlt";
+
 	@Bean
-	public NewTopic contractCreatedTopic() {
-		return createTopic(CONTRACT_CREATED);
+	public KafkaAdmin.NewTopics topics() {
+		return new KafkaAdmin.NewTopics(
+			createTopic(CONTRACT_CREATED),
+			createTopic(CONTRACT_CREATED + DLT_SUFFIX)
+		);
 	}
 
 	/** 로컬 브로커가 1대라 복제본은 1개다. 파티션은 컨슈머 수를 바꿔 볼 수 있게 3개로 둔다. */

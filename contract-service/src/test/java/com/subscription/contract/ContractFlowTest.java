@@ -28,6 +28,7 @@ import com.subscription.contract.application.ContractFacade;
 import com.subscription.contract.application.ContractService;
 import com.subscription.contract.application.OutboxPoller;
 import com.subscription.contract.domain.ContractStatus;
+import com.subscription.contract.infrastructure.PhoneNumberHistoryRepository;
 import com.subscription.contract.infrastructure.client.AuthClient;
 import com.subscription.contract.infrastructure.client.dto.in.MemberResponse;
 import com.subscription.contract.presentation.dto.in.CreateContractRequest;
@@ -56,6 +57,8 @@ class ContractFlowTest {
 	OutboxPoller outboxPoller;
 	@Autowired
 	KafkaTemplate<String, Object> kafkaTemplate;
+	@Autowired
+	PhoneNumberHistoryRepository phoneNumberHistoryRepository;
 
 	private final UUID memberId = UUID.randomUUID();
 
@@ -114,9 +117,39 @@ class ContractFlowTest {
 	void 회원_번호가_바뀌면_계약자_번호도_바뀐다() {
 		UUID contractId = createContract();
 
-		contractService.changePhoneNumber(new MemberPhoneChangedMessage(memberId, "010-2222-2222"));
+		contractService.changePhoneNumber(new MemberPhoneChangedMessage(UUID.randomUUID(), memberId, "010-2222-2222"));
 
 		assertThat(contractService.getContract(contractId).contractorPhoneNumber()).isEqualTo("010-2222-2222");
+	}
+
+	@Test
+	void 같은_번호_변경이_두_번_와도_이력은_한_번만_남긴다() {
+		UUID contractId = createContract();
+		MemberPhoneChangedMessage message = new MemberPhoneChangedMessage(UUID.randomUUID(), memberId, "010-2222-2222");
+
+		contractService.changePhoneNumber(message);
+		contractService.changePhoneNumber(message);
+
+		assertThat(phoneNumberHistoryRepository.findAll())
+			.filteredOn(history -> history.getContractId().equals(contractId))
+			.hasSize(1);
+	}
+
+	@Test
+	void 처리할_수_없는_메시지는_실패_토픽으로_보내고_다음_메시지를_처리한다() {
+		UUID brokenKey = UUID.randomUUID();
+		UUID contractId = createContract();
+		UUID cancelledContractId = createContract();
+		contractService.cancelContract(cancelledContractId);
+
+		kafkaTemplate.send("payment-completed", 0, brokenKey.toString(), "계약 ID가 없는 메시지");
+		kafkaTemplate.send("payment-completed", 0, cancelledContractId.toString(), Map.of("contractId", cancelledContractId));
+		kafkaTemplate.send("payment-completed", 0, contractId.toString(), Map.of("contractId", contractId));
+
+		awaitStatus(contractId, ContractStatus.ACTIVE);
+		assertThat(receive("payment-completed-dlt", brokenKey)).isEqualTo("\"계약 ID가 없는 메시지\"");
+		assertThat(receive("payment-completed-dlt", cancelledContractId))
+			.isEqualTo("{\"contractId\":\"%s\"}".formatted(cancelledContractId));
 	}
 
 	@Test
@@ -137,7 +170,11 @@ class ContractFlowTest {
 	private String receive(String topic, UUID key) {
 		Map<String, String> messages = new HashMap<>();
 		try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(
-			Map.of("bootstrap.servers", kafka.getBootstrapServers(), "group.id", "test", "auto.offset.reset", "earliest"),
+			Map.of(
+				"bootstrap.servers", kafka.getBootstrapServers(),
+				"group.id", UUID.randomUUID().toString(),
+				"auto.offset.reset", "earliest"
+			),
 			new StringDeserializer(),
 			new StringDeserializer()
 		)) {

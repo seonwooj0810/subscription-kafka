@@ -63,7 +63,10 @@ class MemberFlowTest {
 		outboxPoller.sendPending();
 
 		assertThat(receive("member-phone-changed", memberId))
-			.isEqualTo("{\"memberId\":\"%s\",\"phoneNumber\":\"010-2222-2222\"}".formatted(memberId));
+			.isEqualTo(
+				"{\"eventId\":\"%s\",\"memberId\":\"%s\",\"phoneNumber\":\"010-2222-2222\"}"
+					.formatted(findEvent(memberId).getId(), memberId)
+			);
 		assertThat(findEvent(memberId).getStatus()).isEqualTo(OutboxStatus.PROCESSED);
 	}
 
