@@ -12,15 +12,11 @@ spring:
     open-in-view: false
   kafka:
     bootstrap-servers: localhost:9092
-  http:
-    clients:
-      connect-timeout: 1s
-      read-timeout: 2s
-    serviceclient:
-      contract:
-        base-url: http://localhost:8083
-      payment:
-        base-url: http://localhost:8082
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        # 받는 서비스에는 이 클래스가 없으므로 클래스 이름을 헤더에 싣지 않는다
+        spring.json.add.type.headers: false
 
 server:
   port: 8081

@@ -14,8 +14,8 @@ import com.subscription.contract.domain.PhoneNumberHistory;
 import com.subscription.contract.infrastructure.ContractRepository;
 import com.subscription.contract.infrastructure.OutboxEventRepository;
 import com.subscription.contract.infrastructure.PhoneNumberHistoryRepository;
-import com.subscription.contract.presentation.dto.in.ChangePhoneNumberRequest;
 import com.subscription.contract.presentation.dto.in.CreateContractRequest;
+import com.subscription.contract.presentation.dto.in.MemberPhoneChangedMessage;
 import com.subscription.contract.presentation.dto.out.ContractDetailResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -53,9 +53,9 @@ public class ContractService {
 	}
 
 	/** 개선 전 상태라 중복을 거르지 않는다. 같은 알림이 두 번 오면 이력도 두 번 남는다. */
-	public void changePhoneNumber(UUID memberId, ChangePhoneNumberRequest request) {
-		contractRepository.findForUpdateByMemberId(memberId).forEach(contract -> {
-			contract.changePhoneNumber(request.phoneNumber());
+	public void changePhoneNumber(MemberPhoneChangedMessage message) {
+		contractRepository.findForUpdateByMemberId(message.memberId()).forEach(contract -> {
+			contract.changePhoneNumber(message.phoneNumber());
 			phoneNumberHistoryRepository.save(PhoneNumberHistory.from(contract));
 		});
 	}

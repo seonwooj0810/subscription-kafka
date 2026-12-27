@@ -6,11 +6,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.web.service.registry.ImportHttpServices;
 
 import com.subscription.contract.infrastructure.client.AuthClient;
-import com.subscription.contract.infrastructure.client.PaymentClient;
 
 @EnableScheduling
 @ImportHttpServices(group = "auth", types = AuthClient.class)
-@ImportHttpServices(group = "payment", types = PaymentClient.class)
 @SpringBootApplication
 public class ContractApplication {
 

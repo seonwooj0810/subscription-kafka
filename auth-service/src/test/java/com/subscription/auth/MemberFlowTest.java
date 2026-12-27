@@ -2,31 +2,34 @@ package com.subscription.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.subscription.auth.application.EventSender;
 import com.subscription.auth.application.MemberService;
 import com.subscription.auth.application.OutboxPoller;
 import com.subscription.auth.domain.OutboxEvent;
 import com.subscription.auth.domain.OutboxStatus;
 import com.subscription.auth.infrastructure.OutboxEventRepository;
-import com.subscription.auth.infrastructure.client.ContractClient;
-import com.subscription.auth.infrastructure.client.PaymentClient;
-import com.subscription.auth.infrastructure.client.dto.out.ChangePhoneNumberRequest;
 import com.subscription.auth.presentation.dto.in.CreateMemberRequest;
 import com.subscription.auth.presentation.dto.in.UpdateMemberRequest;
 
@@ -39,10 +42,12 @@ class MemberFlowTest {
 	@ServiceConnection
 	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
 
-	@MockitoBean
-	ContractClient contractClient;
-	@MockitoBean
-	PaymentClient paymentClient;
+	@Container
+	@ServiceConnection
+	static KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.2");
+
+	@MockitoSpyBean
+	EventSender eventSender;
 	@Autowired
 	MemberService memberService;
 	@Autowired
@@ -51,27 +56,25 @@ class MemberFlowTest {
 	OutboxEventRepository outboxEventRepository;
 
 	@Test
-	void 번호를_바꾸면_계약과_결제_서비스에_알린다() {
+	void 번호를_바꾸면_회원_ID를_키로_Kafka에_보낸다() {
 		UUID memberId = createMember();
 
 		memberService.updateMember(memberId, new UpdateMemberRequest("010-2222-2222"));
 		outboxPoller.sendPending();
 
-		ChangePhoneNumberRequest expected = new ChangePhoneNumberRequest("010-2222-2222");
-		verify(contractClient).changePhoneNumber(memberId, expected);
-		verify(paymentClient).changePhoneNumber(memberId, expected);
+		assertThat(receive("member-phone-changed", memberId))
+			.isEqualTo("{\"memberId\":\"%s\",\"phoneNumber\":\"010-2222-2222\"}".formatted(memberId));
 		assertThat(findEvent(memberId).getStatus()).isEqualTo(OutboxStatus.PROCESSED);
 	}
 
 	@Test
-	void 탈퇴하면_계약과_결제를_취소하라고_알린다() {
+	void 탈퇴하면_회원_ID를_Kafka에_보낸다() {
 		UUID memberId = createMember();
 
 		memberService.withdrawMember(memberId);
 		outboxPoller.sendPending();
 
-		verify(contractClient).cancelContracts(memberId);
-		verify(paymentClient).cancelPayments(memberId);
+		assertThat(receive("member-withdrawn", memberId)).isEqualTo("{\"memberId\":\"%s\"}".formatted(memberId));
 	}
 
 	@Test
@@ -85,9 +88,9 @@ class MemberFlowTest {
 	}
 
 	@Test
-	void 결제_서비스가_5번_실패하면_포기하고_그동안_계약_서비스는_5번_불린다() {
+	void 보내기에_5번_실패하면_포기한다() {
 		UUID memberId = createMember();
-		doThrow(new RuntimeException("연결 실패")).when(paymentClient).changePhoneNumber(eq(memberId), any());
+		doThrow(new RuntimeException("연결 실패")).when(eventSender).send(any());
 		memberService.updateMember(memberId, new UpdateMemberRequest("010-2222-2222"));
 
 		for (int i = 0; i < 5; i++) {
@@ -95,7 +98,22 @@ class MemberFlowTest {
 		}
 
 		assertThat(findEvent(memberId).getStatus()).isEqualTo(OutboxStatus.FAILED);
-		verify(contractClient, times(5)).changePhoneNumber(eq(memberId), any());
+	}
+
+	private String receive(String topic, UUID memberId) {
+		Map<String, String> messages = new HashMap<>();
+		try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(
+			Map.of("bootstrap.servers", kafka.getBootstrapServers(), "group.id", "test", "auto.offset.reset", "earliest"),
+			new StringDeserializer(),
+			new StringDeserializer()
+		)) {
+			consumer.subscribe(List.of(topic));
+			await().atMost(Duration.ofSeconds(20)).until(() -> {
+				consumer.poll(Duration.ofMillis(200)).forEach(record -> messages.put(record.key(), record.value()));
+				return messages.containsKey(memberId.toString());
+			});
+		}
+		return messages.get(memberId.toString());
 	}
 
 	private UUID createMember() {

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import com.subscription.contract.application.ContractService;
 import com.subscription.contract.presentation.dto.in.PaymentCompletedMessage;
+import com.subscription.contract.presentation.dto.in.PaymentFailedMessage;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,5 +22,13 @@ public class PaymentEventListener {
 	)
 	public void activateContract(PaymentCompletedMessage message) {
 		contractService.activateContract(message.contractId());
+	}
+
+	@KafkaListener(
+		topics = "payment-failed",
+		properties = "spring.json.value.default.type=com.subscription.contract.presentation.dto.in.PaymentFailedMessage"
+	)
+	public void cancelContract(PaymentFailedMessage message) {
+		contractService.cancelContract(message.contractId());
 	}
 }

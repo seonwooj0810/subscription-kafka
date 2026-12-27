@@ -3,7 +3,6 @@ package com.subscription.payment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.Mockito.verify;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -17,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
@@ -28,9 +27,8 @@ import com.subscription.payment.application.PaymentService;
 import com.subscription.payment.domain.Payment;
 import com.subscription.payment.domain.PaymentStatus;
 import com.subscription.payment.infrastructure.PaymentRepository;
-import com.subscription.payment.infrastructure.client.ContractClient;
-import com.subscription.payment.presentation.dto.in.ChangePhoneNumberRequest;
-import com.subscription.payment.presentation.dto.in.CreatePaymentRequest;
+import com.subscription.payment.presentation.dto.in.ContractCreatedMessage;
+import com.subscription.payment.presentation.dto.in.MemberPhoneChangedMessage;
 
 // 폴러가 끼어들지 않게 주기를 길게 두고, 필요할 때 직접 부른다
 @SpringBootTest(properties = "outbox.poll-interval=1h")
@@ -45,14 +43,14 @@ class PaymentFlowTest {
 	@ServiceConnection
 	static KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.2");
 
-	@MockitoBean
-	ContractClient contractClient;
 	@Autowired
 	PaymentService paymentService;
 	@Autowired
 	OutboxPoller outboxPoller;
 	@Autowired
 	PaymentRepository paymentRepository;
+	@Autowired
+	KafkaTemplate<String, Object> kafkaTemplate;
 
 	private final UUID contractId = UUID.randomUUID();
 	private final UUID memberId = UUID.randomUUID();
@@ -64,25 +62,17 @@ class PaymentFlowTest {
 		paymentService.completePayment(contractId);
 		outboxPoller.sendPending();
 
-		Map<String, String> messages = new HashMap<>();
-		try (KafkaConsumer<String, String> consumer = createConsumer()) {
-			consumer.subscribe(List.of("payment-completed"));
-			await().atMost(Duration.ofSeconds(20)).until(() -> {
-				consumer.poll(Duration.ofMillis(200)).forEach(record -> messages.put(record.key(), record.value()));
-				return messages.containsKey(contractId.toString());
-			});
-		}
-		assertThat(messages.get(contractId.toString())).isEqualTo("{\"contractId\":\"%s\"}".formatted(contractId));
+		assertThat(receive("payment-completed", contractId)).isEqualTo("{\"contractId\":\"%s\"}".formatted(contractId));
 	}
 
 	@Test
-	void 결제가_실패하면_계약을_취소하라고_알린다() {
+	void 결제가_실패하면_계약_ID를_Kafka에_보낸다() {
 		createPayment();
 
 		paymentService.failPayment(contractId);
 		outboxPoller.sendPending();
 
-		verify(contractClient).cancelContract(contractId);
+		assertThat(receive("payment-failed", contractId)).isEqualTo("{\"contractId\":\"%s\"}".formatted(contractId));
 	}
 
 	@Test
@@ -100,10 +90,24 @@ class PaymentFlowTest {
 	}
 
 	@Test
+	void 계약_생성_메시지를_받으면_결제를_만들고_탈퇴_메시지를_받으면_취소한다() {
+		kafkaTemplate.send(
+			"contract-created",
+			Map.of("contractId", contractId, "memberId", memberId, "phoneNumber", "010-1111-1111", "amount", 10_000)
+		);
+		await().atMost(Duration.ofSeconds(20))
+			.until(() -> paymentRepository.findByContractId(contractId).isPresent());
+
+		kafkaTemplate.send("member-withdrawn", Map.of("memberId", memberId));
+		await().atMost(Duration.ofSeconds(20))
+			.untilAsserted(() -> assertThat(findPayment(contractId).getStatus()).isEqualTo(PaymentStatus.CANCELLED));
+	}
+
+	@Test
 	void 회원이_탈퇴하면_결제_전인_건만_취소한다() {
 		createPayment();
 		UUID paidContractId = UUID.randomUUID();
-		paymentService.createPayment(new CreatePaymentRequest(paidContractId, memberId, "010-1111-1111", 10_000L));
+		paymentService.createPayment(new ContractCreatedMessage(paidContractId, memberId, "010-1111-1111", 10_000L));
 		paymentService.completePayment(paidContractId);
 
 		paymentService.cancelPayments(memberId);
@@ -116,21 +120,40 @@ class PaymentFlowTest {
 	void 회원_번호가_바뀌면_영수증_번호도_바뀐다() {
 		createPayment();
 
-		paymentService.changePhoneNumber(memberId, new ChangePhoneNumberRequest("010-2222-2222"));
+		paymentService.changePhoneNumber(new MemberPhoneChangedMessage(memberId, "010-2222-2222"));
 
 		assertThat(findPayment(contractId).getPayerPhoneNumber()).isEqualTo("010-2222-2222");
 	}
 
-	private KafkaConsumer<String, String> createConsumer() {
-		return new KafkaConsumer<>(
-			Map.of("bootstrap.servers", kafka.getBootstrapServers(), "group.id", "test", "auto.offset.reset", "earliest"),
-			new StringDeserializer(),
-			new StringDeserializer()
+	@Test
+	void 번호_변경_메시지를_받으면_영수증_번호를_바꾼다() {
+		createPayment();
+
+		kafkaTemplate.send("member-phone-changed", Map.of("memberId", memberId, "phoneNumber", "010-3333-3333"));
+
+		await().atMost(Duration.ofSeconds(20)).untilAsserted(
+			() -> assertThat(findPayment(contractId).getPayerPhoneNumber()).isEqualTo("010-3333-3333")
 		);
 	}
 
+	private String receive(String topic, UUID key) {
+		Map<String, String> messages = new HashMap<>();
+		try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(
+			Map.of("bootstrap.servers", kafka.getBootstrapServers(), "group.id", "test", "auto.offset.reset", "earliest"),
+			new StringDeserializer(),
+			new StringDeserializer()
+		)) {
+			consumer.subscribe(List.of(topic));
+			await().atMost(Duration.ofSeconds(20)).until(() -> {
+				consumer.poll(Duration.ofMillis(200)).forEach(record -> messages.put(record.key(), record.value()));
+				return messages.containsKey(key.toString());
+			});
+		}
+		return messages.get(key.toString());
+	}
+
 	private UUID createPayment() {
-		return paymentService.createPayment(new CreatePaymentRequest(contractId, memberId, "010-1111-1111", 10_000L));
+		return paymentService.createPayment(new ContractCreatedMessage(contractId, memberId, "010-1111-1111", 10_000L));
 	}
 
 	private Payment findPayment(UUID contractId) {

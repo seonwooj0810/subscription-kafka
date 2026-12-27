@@ -15,13 +15,12 @@ import org.springframework.kafka.core.KafkaTemplate;
 import com.subscription.payment.domain.EventType;
 import com.subscription.payment.domain.OutboxEvent;
 import com.subscription.payment.domain.Payment;
-import com.subscription.payment.infrastructure.client.ContractClient;
 
 class EventSenderTest {
 
 	@SuppressWarnings("unchecked")
 	private final KafkaTemplate<String, Object> kafkaTemplate = mock(KafkaTemplate.class);
-	private final EventSender eventSender = new EventSender(mock(ContractClient.class), kafkaTemplate);
+	private final EventSender eventSender = new EventSender(kafkaTemplate);
 
 	@Test
 	void Kafka가_저장하지_못하면_예외를_던져_다시_보내게_한다() {

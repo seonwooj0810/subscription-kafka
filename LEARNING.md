@@ -44,11 +44,11 @@ python3 scripts/experiment.py --down payment
 
 받는 곳이 둘이다. Kafka의 장점이 여기서 드러난다.
 
-- [ ] `auth-service`는 메시지를 한 번만 보낸다. 받는 서비스를 알지 못하게 한다.
-- [ ] `contract`와 `payment`가 **서로 다른 컨슈머 그룹**으로 받는다. 일부러 같은 그룹으로 두고 어떻게 되는지도 본다.
-- [ ] `--down contract`에서 영수증 번호 변경 유실이 0건인지 본다.
-- [ ] `--down payment`에서 이력 중복이 0건인지 본다.
-- [ ] 나머지 이벤트를 하나씩 바꾸고, 쓰지 않게 된 `/internal/**` API를 지운다.
+- [x] `auth-service`는 메시지를 한 번만 보낸다. 받는 서비스를 알지 못하게 한다.
+- [x] `contract`와 `payment`가 **서로 다른 컨슈머 그룹**으로 받는다. 일부러 같은 그룹으로 두고 어떻게 되는지도 본다.
+- [x] `--down contract`에서 영수증 번호 변경 유실이 0건인지 본다.
+- [x] `--down payment`에서 이력 중복이 0건인지 본다.
+- [x] 나머지 이벤트를 하나씩 바꾸고, 쓰지 않게 된 `/internal/**` API를 지운다.
 
 설명할 수 있어야 하는 것
 - 한쪽 서비스가 멈춰도 다른 쪽이 영향을 받지 않는 이유
@@ -74,7 +74,7 @@ python3 scripts/experiment.py --down payment
 
 ## 끝나는 기준
 
-- [ ] README 결과 표의 Kafka 칸이 모두 찼다.
+- [x] README 결과 표의 Kafka 칸이 모두 찼다.
 - [ ] 각 단계의 질문에 문서를 보지 않고 답할 수 있다.
 - [ ] **이 규모에서 Kafka가 필요한지**, 필요 없다면 무엇으로 충분한지 말할 수 있다.
 
