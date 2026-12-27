@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
@@ -26,6 +28,7 @@ import com.subscription.payment.application.OutboxPoller;
 import com.subscription.payment.application.PaymentService;
 import com.subscription.payment.domain.Payment;
 import com.subscription.payment.domain.PaymentStatus;
+import com.subscription.payment.infrastructure.OutboxEventRepository;
 import com.subscription.payment.infrastructure.PaymentRepository;
 import com.subscription.payment.presentation.dto.in.ContractCreatedMessage;
 import com.subscription.payment.presentation.dto.in.MemberPhoneChangedMessage;
@@ -51,6 +54,10 @@ class PaymentFlowTest {
 	PaymentRepository paymentRepository;
 	@Autowired
 	KafkaTemplate<String, Object> kafkaTemplate;
+	@Autowired
+	OutboxEventRepository outboxEventRepository;
+	@Autowired
+	TransactionTemplate transactionTemplate;
 
 	private final UUID contractId = UUID.randomUUID();
 	private final UUID memberId = UUID.randomUUID();
@@ -73,6 +80,17 @@ class PaymentFlowTest {
 		outboxPoller.sendPending();
 
 		assertThat(receive("payment-failed", contractId)).isEqualTo("{\"contractId\":\"%s\"}".formatted(contractId));
+	}
+
+	@Test
+	void 한_폴러가_잡은_이벤트는_다른_폴러가_읽지_않는다() {
+		createPayment();
+		paymentService.completePayment(contractId);
+
+		transactionTemplate.executeWithoutResult(status -> {
+			assertThat(outboxEventRepository.lockPending()).isNotEmpty();
+			assertThat(CompletableFuture.supplyAsync(this::lockPendingInOtherTransaction).join()).isZero();
+		});
 	}
 
 	@Test
@@ -150,6 +168,10 @@ class PaymentFlowTest {
 			});
 		}
 		return messages.get(key.toString());
+	}
+
+	private Integer lockPendingInOtherTransaction() {
+		return transactionTemplate.execute(status -> outboxEventRepository.lockPending().size());
 	}
 
 	private UUID createPayment() {

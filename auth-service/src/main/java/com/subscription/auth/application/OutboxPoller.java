@@ -2,6 +2,7 @@ package com.subscription.auth.application;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.subscription.auth.domain.OutboxEvent;
 
@@ -9,11 +10,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 1초마다 Outbox를 읽어 다른 서비스의 API를 부른다.
+ * 1초마다 Outbox를 읽어 Kafka로 보낸다.
  *
- * 개선 전 상태라 약점을 일부러 남겼다.
- * - 1초 간격으로 5번 실패하면 FAILED로 끝나고 다시 보내지 않는다.
- * - 행을 잠그지 않아, 이 서비스를 2개 띄우면 같은 이벤트를 함께 보낸다.
+ * 보내는 동안 행을 잠가 두려고 전체를 한 트랜잭션으로 묶는다.
+ * 1초 간격으로 5번 실패하면 FAILED로 끝나고 다시 보내지 않는 약점은 일부러 남겼다.
  */
 @Slf4j
 @Component
@@ -24,8 +24,9 @@ public class OutboxPoller {
 	private final EventSender eventSender;
 
 	@Scheduled(fixedDelayString = "${outbox.poll-interval:1s}")
+	@Transactional
 	public void sendPending() {
-		outboxService.findPending().forEach(this::send);
+		outboxService.lockPending().forEach(this::send);
 	}
 
 	private void send(OutboxEvent event) {
