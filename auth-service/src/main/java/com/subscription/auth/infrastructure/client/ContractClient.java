@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.service.annotation.PatchExchange;
 import org.springframework.web.service.annotation.PostExchange;
 
+import com.subscription.auth.infrastructure.client.dto.out.ChangePhoneNumberRequest;
+
 public interface ContractClient {
 
 	@PatchExchange("/internal/members/{memberId}/contracts")

@@ -12,9 +12,9 @@ import com.subscription.auth.domain.Member;
 import com.subscription.auth.domain.OutboxEvent;
 import com.subscription.auth.infrastructure.MemberRepository;
 import com.subscription.auth.infrastructure.OutboxEventRepository;
-import com.subscription.auth.presentation.CreateMemberRequest;
-import com.subscription.auth.presentation.MemberDetailResponse;
-import com.subscription.auth.presentation.UpdateMemberRequest;
+import com.subscription.auth.presentation.dto.in.CreateMemberRequest;
+import com.subscription.auth.presentation.dto.in.UpdateMemberRequest;
+import com.subscription.auth.presentation.dto.out.MemberDetailResponse;
 
 import lombok.RequiredArgsConstructor;
 

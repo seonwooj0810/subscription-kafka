@@ -1,4 +1,4 @@
-package com.subscription.auth.presentation;
+package com.subscription.common;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

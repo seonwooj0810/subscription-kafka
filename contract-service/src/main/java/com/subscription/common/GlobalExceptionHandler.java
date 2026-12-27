@@ -1,4 +1,4 @@
-package com.subscription.contract.presentation;
+package com.subscription.common;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

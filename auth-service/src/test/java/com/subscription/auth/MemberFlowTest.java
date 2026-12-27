@@ -24,11 +24,11 @@ import com.subscription.auth.application.OutboxPoller;
 import com.subscription.auth.domain.OutboxEvent;
 import com.subscription.auth.domain.OutboxStatus;
 import com.subscription.auth.infrastructure.OutboxEventRepository;
-import com.subscription.auth.infrastructure.client.ChangePhoneNumberRequest;
 import com.subscription.auth.infrastructure.client.ContractClient;
 import com.subscription.auth.infrastructure.client.PaymentClient;
-import com.subscription.auth.presentation.CreateMemberRequest;
-import com.subscription.auth.presentation.UpdateMemberRequest;
+import com.subscription.auth.infrastructure.client.dto.out.ChangePhoneNumberRequest;
+import com.subscription.auth.presentation.dto.in.CreateMemberRequest;
+import com.subscription.auth.presentation.dto.in.UpdateMemberRequest;
 
 // 폴러가 끼어들지 않게 주기를 길게 두고, 필요할 때 직접 부른다
 @SpringBootTest(properties = "outbox.poll-interval=1h")

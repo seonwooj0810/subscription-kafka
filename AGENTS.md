@@ -10,6 +10,7 @@
 
 ## 코딩
 
-- 서비스마다 도메인이 하나라 루트 패키지 바로 아래에 `presentation`·`application`·`domain`·`infrastructure`를 둔다.
+- 루트 패키지는 `com.subscription`이다. 그 아래에 `common`, 도메인 패키지(`auth`·`contract`·`payment`), 실행 클래스를 둔다. 도메인 패키지 아래는 `presentation`·`application`·`domain`·`infrastructure`다.
+- `GlobalExceptionHandler`는 도메인 바깥의 `common`에 둔다. Request·Response는 그 계층의 `dto/in`(서비스로 들어오는 것)·`dto/out`(나가는 것)에 파일 하나씩 둔다(2026-12-27 결정).
 - 학습용이라 응답 래퍼(`ApiResult`), `CustomException`, Swagger는 두지 않는다.
 - 통합 테스트에서는 `outbox.poll-interval=1h`로 폴러를 멈추고 `sendPending()`을 직접 부른다.

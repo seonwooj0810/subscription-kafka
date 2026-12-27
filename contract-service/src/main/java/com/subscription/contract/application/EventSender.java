@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 
 import com.subscription.contract.domain.OutboxEvent;
 import com.subscription.contract.infrastructure.client.PaymentClient;
-import com.subscription.contract.infrastructure.client.PaymentClient.CreatePaymentRequest;
+import com.subscription.contract.infrastructure.client.dto.out.CreatePaymentRequest;
 
 import lombok.RequiredArgsConstructor;
 

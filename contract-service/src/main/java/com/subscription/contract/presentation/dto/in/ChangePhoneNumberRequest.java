@@ -1,4 +1,4 @@
-package com.subscription.payment.presentation;
+package com.subscription.contract.presentation.dto.in;
 
 import jakarta.validation.constraints.NotBlank;
 

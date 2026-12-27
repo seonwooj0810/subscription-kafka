@@ -21,11 +21,11 @@ import com.subscription.contract.application.ContractService;
 import com.subscription.contract.application.OutboxPoller;
 import com.subscription.contract.domain.ContractStatus;
 import com.subscription.contract.infrastructure.client.AuthClient;
-import com.subscription.contract.infrastructure.client.AuthClient.MemberResponse;
 import com.subscription.contract.infrastructure.client.PaymentClient;
-import com.subscription.contract.infrastructure.client.PaymentClient.CreatePaymentRequest;
-import com.subscription.contract.presentation.ChangePhoneNumberRequest;
-import com.subscription.contract.presentation.CreateContractRequest;
+import com.subscription.contract.infrastructure.client.dto.in.MemberResponse;
+import com.subscription.contract.infrastructure.client.dto.out.CreatePaymentRequest;
+import com.subscription.contract.presentation.dto.in.ChangePhoneNumberRequest;
+import com.subscription.contract.presentation.dto.in.CreateContractRequest;
 
 // 폴러가 끼어들지 않게 주기를 길게 두고, 필요할 때 직접 부른다
 @SpringBootTest(properties = "outbox.poll-interval=1h")

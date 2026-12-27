@@ -12,8 +12,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.subscription.auth.application.MemberService;
+import com.subscription.auth.presentation.dto.in.CreateMemberRequest;
+import com.subscription.auth.presentation.dto.in.UpdateMemberRequest;
+import com.subscription.auth.presentation.dto.out.MemberDetailResponse;
 
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 
 @RestController

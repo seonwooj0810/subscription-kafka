@@ -10,8 +10,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.subscription.payment.application.PaymentService;
+import com.subscription.payment.presentation.dto.in.ChangePhoneNumberRequest;
+import com.subscription.payment.presentation.dto.in.CreatePaymentRequest;
 
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 
 /** 다른 서비스가 부르는 API. Kafka로 바꾸면 컨슈머가 대신한다. */

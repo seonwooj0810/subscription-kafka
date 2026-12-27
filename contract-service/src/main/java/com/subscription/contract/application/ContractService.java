@@ -14,9 +14,9 @@ import com.subscription.contract.domain.PhoneNumberHistory;
 import com.subscription.contract.infrastructure.ContractRepository;
 import com.subscription.contract.infrastructure.OutboxEventRepository;
 import com.subscription.contract.infrastructure.PhoneNumberHistoryRepository;
-import com.subscription.contract.presentation.ChangePhoneNumberRequest;
-import com.subscription.contract.presentation.ContractDetailResponse;
-import com.subscription.contract.presentation.CreateContractRequest;
+import com.subscription.contract.presentation.dto.in.ChangePhoneNumberRequest;
+import com.subscription.contract.presentation.dto.in.CreateContractRequest;
+import com.subscription.contract.presentation.dto.out.ContractDetailResponse;
 
 import lombok.RequiredArgsConstructor;
 

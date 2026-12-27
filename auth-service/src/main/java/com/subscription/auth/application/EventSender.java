@@ -3,9 +3,9 @@ package com.subscription.auth.application;
 import org.springframework.stereotype.Component;
 
 import com.subscription.auth.domain.OutboxEvent;
-import com.subscription.auth.infrastructure.client.ChangePhoneNumberRequest;
 import com.subscription.auth.infrastructure.client.ContractClient;
 import com.subscription.auth.infrastructure.client.PaymentClient;
+import com.subscription.auth.infrastructure.client.dto.out.ChangePhoneNumberRequest;
 
 import lombok.RequiredArgsConstructor;
 

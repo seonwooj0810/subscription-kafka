@@ -12,8 +12,8 @@ import com.subscription.payment.domain.OutboxEvent;
 import com.subscription.payment.domain.Payment;
 import com.subscription.payment.infrastructure.OutboxEventRepository;
 import com.subscription.payment.infrastructure.PaymentRepository;
-import com.subscription.payment.presentation.ChangePhoneNumberRequest;
-import com.subscription.payment.presentation.CreatePaymentRequest;
+import com.subscription.payment.presentation.dto.in.ChangePhoneNumberRequest;
+import com.subscription.payment.presentation.dto.in.CreatePaymentRequest;
 
 import lombok.RequiredArgsConstructor;
 

@@ -1,4 +1,4 @@
-package com.subscription.auth.presentation;
+package com.subscription.auth.presentation.dto.in;
 
 import jakarta.validation.constraints.NotBlank;
 

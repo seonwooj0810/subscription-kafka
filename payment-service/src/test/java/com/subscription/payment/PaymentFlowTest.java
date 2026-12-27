@@ -21,8 +21,8 @@ import com.subscription.payment.domain.Payment;
 import com.subscription.payment.domain.PaymentStatus;
 import com.subscription.payment.infrastructure.PaymentRepository;
 import com.subscription.payment.infrastructure.client.ContractClient;
-import com.subscription.payment.presentation.ChangePhoneNumberRequest;
-import com.subscription.payment.presentation.CreatePaymentRequest;
+import com.subscription.payment.presentation.dto.in.ChangePhoneNumberRequest;
+import com.subscription.payment.presentation.dto.in.CreatePaymentRequest;
 
 // 폴러가 끼어들지 않게 주기를 길게 두고, 필요할 때 직접 부른다
 @SpringBootTest(properties = "outbox.poll-interval=1h")

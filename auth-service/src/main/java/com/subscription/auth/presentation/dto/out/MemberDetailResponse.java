@@ -1,4 +1,4 @@
-package com.subscription.auth.presentation;
+package com.subscription.auth.presentation.dto.out;
 
 import java.util.UUID;
 

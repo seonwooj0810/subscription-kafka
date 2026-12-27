@@ -5,8 +5,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import com.subscription.contract.infrastructure.client.AuthClient;
-import com.subscription.contract.infrastructure.client.AuthClient.MemberResponse;
-import com.subscription.contract.presentation.CreateContractRequest;
+import com.subscription.contract.infrastructure.client.dto.in.MemberResponse;
+import com.subscription.contract.presentation.dto.in.CreateContractRequest;
 
 import lombok.RequiredArgsConstructor;
 

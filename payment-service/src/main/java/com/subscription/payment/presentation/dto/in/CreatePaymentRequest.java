@@ -1,4 +1,4 @@
-package com.subscription.contract.presentation;
+package com.subscription.payment.presentation.dto.in;
 
 import java.util.UUID;
 
@@ -6,9 +6,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
-public record CreateContractRequest(
+public record CreatePaymentRequest(
+	@NotNull UUID contractId,
 	@NotNull UUID memberId,
-	@NotBlank String planName,
+	@NotBlank String phoneNumber,
 	@NotNull @Positive Long amount
 ) {
 }
