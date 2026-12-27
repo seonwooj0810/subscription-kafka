@@ -1,0 +1,17 @@
+package com.subscription.auth.infrastructure.client;
+
+import java.util.UUID;
+
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.service.annotation.PatchExchange;
+import org.springframework.web.service.annotation.PostExchange;
+
+public interface PaymentClient {
+
+	@PatchExchange("/internal/members/{memberId}/payments")
+	void changePhoneNumber(@PathVariable UUID memberId, @RequestBody ChangePhoneNumberRequest request);
+
+	@PostExchange("/internal/members/{memberId}/payments/cancel")
+	void cancelPayments(@PathVariable UUID memberId);
+}

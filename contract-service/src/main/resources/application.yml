@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: contract-service
+  datasource:
+    url: jdbc:postgresql://localhost:25432/contract
+    username: subscription
+    password: subscription
+  jpa:
+    # 스키마는 Flyway(db/migration)가 관리한다
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  kafka:
+    bootstrap-servers: localhost:9092
+  http:
+    clients:
+      connect-timeout: 1s
+      read-timeout: 2s
+    serviceclient:
+      auth:
+        base-url: http://localhost:8081
+      payment:
+        base-url: http://localhost:8082
+
+server:
+  port: 8083

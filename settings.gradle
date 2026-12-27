@@ -1,0 +1,3 @@
+rootProject.name = 'subscription-kafka'
+
+include 'auth-service', 'payment-service', 'contract-service'
